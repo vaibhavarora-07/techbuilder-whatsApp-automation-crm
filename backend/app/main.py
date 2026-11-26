@@ -11,7 +11,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import appointments, auth, contacts, conversations, dashboard, playground, settings, users, webhook
+from app.api import (
+    appointments,
+    auth,
+    contacts,
+    conversations,
+    dashboard,
+    playground,
+    settings,
+    users,
+    webhook,
+)
+from app.bootstrap import bootstrap
 from app.config import get_settings
 from app.security import CSRF_HEADER
 from app.services.scheduler import start_scheduler, stop_scheduler
@@ -30,6 +41,7 @@ async def lifespan(_: FastAPI):
         raise RuntimeError("Set a strong JWT_SECRET before running in production")
     if s.is_production and not s.whatsapp_app_secret:
         log.warning("WHATSAPP_APP_SECRET is empty: webhook signatures cannot be verified (requests will be rejected)")
+    bootstrap()
     start_scheduler()
     yield
     stop_scheduler()

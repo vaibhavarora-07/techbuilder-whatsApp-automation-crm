@@ -6,6 +6,8 @@ os.environ.setdefault("DATABASE_URL", os.environ.get("TEST_DATABASE_URL", "sqlit
 os.environ["AGENT_DEBOUNCE_SECONDS"] = "0"
 os.environ["HUMANIZE_DELAYS"] = "false"
 os.environ["ENABLE_SCHEDULER"] = "false"
+os.environ["AUTO_MIGRATE"] = "false"
+os.environ["INITIAL_ADMIN_EMAIL"] = ""
 os.environ["WHATSAPP_PHONE_NUMBER_ID"] = ""
 os.environ["WHATSAPP_ACCESS_TOKEN"] = ""
 os.environ["WHATSAPP_APP_SECRET"] = ""

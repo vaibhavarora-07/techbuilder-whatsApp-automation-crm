@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -61,6 +61,22 @@ class Settings(BaseSettings):
 
     # --- Background jobs -------------------------------------------------------
     enable_scheduler: bool = True
+
+    # --- Self-setup on startup (used for Vercel / hosted deploys) ---------------
+    auto_migrate: bool = True  # create/upgrade database tables when the app starts
+    initial_admin_email: str = ""  # first admin, created only while there are no users
+    initial_admin_password: str = ""
+    initial_admin_name: str = "Admin"
+
+    @field_validator("database_url")
+    @classmethod
+    def _psycopg_driver(cls, v: str) -> str:
+        """Accept the plain URLs Neon / Supabase / Vercel give (postgres:// or postgresql://)."""
+        v = v.strip()
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg://" + v[len(prefix):]
+        return v
 
     @model_validator(mode="before")
     @classmethod

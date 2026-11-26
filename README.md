@@ -25,7 +25,9 @@ Client on WhatsApp ──► Meta Cloud API ──webhook──► FastAPI backe
 
 ## 1. Run it on your computer (Windows)
 
-You need **Python 3.11+**, **Node.js 20+** and **PostgreSQL 15+** (or a free Supabase project).
+**Quick way:** double-click **`setup.bat`** once. It installs Python 3.12 and Node.js if they're missing, sets up a local SQLite database and asks you to create your admin login. After that, double-click **`start.bat`** whenever you want to run the CRM; it opens http://localhost:5173. To turn on the AI agent, paste your Anthropic key into `backend\.env` (`ANTHROPIC_API_KEY=`) and restart `start.bat`.
+
+**Manual way (PostgreSQL / Supabase):** you need **Python 3.11+**, **Node.js 20+** and **PostgreSQL 15+** (or a free Supabase project).
 
 ```powershell
 # Database (skip if using Supabase): create a database called techbuilder_crm
@@ -87,6 +89,23 @@ The agent's own replies need no templates, because clients message first. Templa
 - **Email alerts:** fill `SMTP_*` and `TEAM_ALERT_EMAILS` to get an email for each booking and handoff. The CRM inbox always shows them with an amber "Waiting for team" marker.
 
 ## 4. Deploy
+
+### Vercel (free Hobby plan) + Neon Postgres
+
+The app sets itself up on first start: it creates the database tables, then creates the first admin from `INITIAL_ADMIN_*` (only while no users exist). Nothing needs to run from your computer.
+
+1. Create a free Postgres database at neon.tech and copy its connection string (connection pooling on). The plain `postgresql://…` string works as-is.
+2. Import the GitHub repo in Vercel with the **Services** preset: backend (FastAPI) at `/api`, frontend (Vite) at `/`.
+3. Add these environment variables:
+   - `ENVIRONMENT=production`, `COOKIE_SECURE=true`, `ENABLE_SCHEDULER=false`
+   - `DATABASE_URL`, `JWT_SECRET` (long random string), `FRONTEND_ORIGIN=https://<project>.vercel.app`
+   - `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD`, `INITIAL_ADMIN_NAME`
+   - `ANTHROPIC_API_KEY`, plus the `WHATSAPP_*` values when ready
+4. Deploy, open `/api/health`, and sign in. Then change your password under **Your account** and delete `INITIAL_ADMIN_PASSWORD` from Vercel.
+
+Limits on Hobby: cron jobs run at most once a day, so meeting reminders are off (`ENABLE_SCHEDULER=false`). Hobby is intended for non-commercial use.
+
+### Docker on any server
 
 Any server that runs Docker (a ₹500–1,000/month VPS, Railway, Render, AWS Lightsail):
 
