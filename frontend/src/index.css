@@ -1,0 +1,95 @@
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-feature-settings: "ss02";
+  }
+  body {
+    @apply text-[14px] leading-[1.5];
+  }
+  h1,
+  h2,
+  h3 {
+    @apply tracking-[-0.01em] text-ink;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-teal-500 ring-offset-2 ring-offset-paper;
+  }
+  ::selection {
+    @apply bg-teal-100;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded px-3 h-9 text-[13px] font-medium transition-colors duration-150 select-none
+      disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-teal-600 text-white hover:bg-teal-700 active:bg-teal-900;
+  }
+  .btn-secondary {
+    @apply btn border border-paper-line bg-paper-raised text-ink hover:border-ink-faint hover:bg-paper active:bg-paper-sunk;
+  }
+  .btn-ghost {
+    @apply btn text-ink-soft hover:bg-paper-sunk hover:text-ink active:bg-paper-line;
+  }
+  .btn-danger {
+    @apply btn border border-danger-500/30 bg-paper-raised text-danger-700 hover:bg-danger-50 active:bg-danger-50;
+  }
+  .btn-sm {
+    @apply h-7 px-2 text-[12px];
+  }
+  .input {
+    @apply block w-full rounded border border-paper-line bg-paper-raised px-3 h-9 text-[14px] text-ink placeholder:text-ink-faint
+      transition-colors hover:border-ink-faint focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20
+      disabled:bg-paper-sunk disabled:text-ink-mute;
+  }
+  textarea.input {
+    @apply h-auto py-2 leading-relaxed;
+  }
+  .label {
+    @apply mb-1 block text-[12px] font-medium text-ink-soft;
+  }
+  .card {
+    @apply rounded-lg border border-paper-line bg-paper-raised;
+  }
+  .eyebrow {
+    @apply text-2xs font-medium uppercase tracking-[0.08em] text-ink-mute;
+  }
+  .num {
+    @apply font-mono tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Knowledge base preview */
+.prose-kb h1 { @apply mb-3 text-xl font-semibold; }
+.prose-kb h2 { @apply mb-2 mt-8 border-t border-paper-line pt-6 text-lg font-semibold; }
+.prose-kb h3 { @apply mb-1 mt-5 text-[15px] font-semibold; }
+.prose-kb p { @apply my-2 text-ink-soft; }
+.prose-kb ul, .prose-kb ol { @apply my-2 pl-5 text-ink-soft; }
+.prose-kb ul { @apply list-disc; }
+.prose-kb ol { @apply list-decimal; }
+.prose-kb li { @apply my-0.5; }
+.prose-kb strong { @apply font-semibold text-ink; }
+.prose-kb code { @apply rounded bg-amber-50 px-1 font-mono text-[12px] text-amber-700; }
+.prose-kb table { @apply my-3 w-full border-collapse text-[13px]; }
+.prose-kb th { @apply border-b border-paper-line bg-paper px-2 py-1.5 text-left font-medium; }
+.prose-kb td { @apply border-b border-paper-line px-2 py-1.5 align-top text-ink-soft; }

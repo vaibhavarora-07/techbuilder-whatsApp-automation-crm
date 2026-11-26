@@ -1,0 +1,32 @@
+# Local or single-server deployment: Postgres + the CRM.
+#   docker compose up -d --build
+#   docker compose exec app python -m app.cli create-admin --email you@techbuilder.in --name "Vaibhav"
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: techbuilder
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-techbuilder}
+      POSTGRES_DB: techbuilder_crm
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U techbuilder -d techbuilder_crm"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: backend/.env
+    environment:
+      DATABASE_URL: postgresql+psycopg://techbuilder:${POSTGRES_PASSWORD:-techbuilder}@db:5432/techbuilder_crm
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

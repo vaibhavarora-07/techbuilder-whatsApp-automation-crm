@@ -1,0 +1,92 @@
+"""Application configuration, loaded from environment variables / .env file."""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=BASE_DIR / ".env", env_file_encoding="utf-8", extra="ignore")
+
+    # --- Core -----------------------------------------------------------------
+    environment: str = "development"  # development | production
+    database_url: str = "postgresql+psycopg://techbuilder:techbuilder@localhost:5432/techbuilder_crm"
+    frontend_origin: str = "http://localhost:5173"
+    serve_frontend_dir: str | None = None  # path to frontend/dist to serve the built CRM from FastAPI
+
+    # --- Auth -----------------------------------------------------------------
+    jwt_secret: str = Field(default="change-me-in-production-please-32+chars", min_length=32)
+    access_token_minutes: int = 15
+    refresh_token_days: int = 7
+    cookie_secure: bool = False  # set True in production (HTTPS)
+
+    # --- WhatsApp Cloud API ---------------------------------------------------
+    whatsapp_phone_number_id: str = ""
+    whatsapp_access_token: str = ""
+    whatsapp_app_secret: str = ""
+    whatsapp_verify_token: str = "techbuilder-verify"
+    whatsapp_api_version: str = "v23.0"
+    whatsapp_typing_indicator: bool = True
+
+    # Approved template names (leave blank to disable that automation)
+    template_reminder_24h: str = ""
+    template_reminder_1h: str = ""
+    template_language: str = "en"
+
+    # --- AI agent -------------------------------------------------------------
+    anthropic_api_key: str = ""
+    agent_model: str = "claude-sonnet-5-5"
+    agent_max_tokens: int = 1024
+    agent_debounce_seconds: float = 4.0  # wait for the client to finish typing several messages
+    agent_history_messages: int = 40
+    humanize_delays: bool = True
+
+    # --- Google Calendar (optional) ------------------------------------------
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_refresh_token: str = ""
+    google_calendar_id: str = "primary"
+
+    # --- Email alerts to the team (optional) ---------------------------------
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    team_alert_emails: str = ""  # comma-separated
+
+    # --- Background jobs -------------------------------------------------------
+    enable_scheduler: bool = True
+
+    @model_validator(mode="before")
+    @classmethod
+    def _ignore_comment_values(cls, data):
+        """`KEY=   # note` in a .env file must mean empty, not the comment text."""
+        if isinstance(data, dict):
+            return {k: ("" if isinstance(v, str) and v.strip().startswith("#") else v) for k, v in data.items()}
+        return data
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment == "production"
+
+    @property
+    def whatsapp_configured(self) -> bool:
+        return bool(self.whatsapp_phone_number_id and self.whatsapp_access_token)
+
+    @property
+    def google_calendar_configured(self) -> bool:
+        return bool(self.google_client_id and self.google_client_secret and self.google_refresh_token)
+
+    @property
+    def alert_email_list(self) -> list[str]:
+        return [e.strip() for e in self.team_alert_emails.split(",") if e.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
