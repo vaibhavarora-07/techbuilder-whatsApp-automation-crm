@@ -20,7 +20,12 @@ def _make_engine(url: str):
     return create_engine(url, **kwargs)
 
 
-engine = _make_engine(get_settings().database_url)
+DB_CONFIG_ERROR: str | None = None
+try:
+    engine = _make_engine(get_settings().database_url)
+except Exception as exc:  # noqa: BLE001 - a bad DATABASE_URL must not take the whole app down
+    DB_CONFIG_ERROR = f"DATABASE_URL could not be read: {type(exc).__name__}"
+    engine = _make_engine("sqlite://")
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 

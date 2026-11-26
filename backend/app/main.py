@@ -37,8 +37,8 @@ CSRF_EXEMPT_PREFIXES = ("/api/webhook/",)
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     s = get_settings()
-    if s.is_production and s.jwt_secret.startswith("change-me"):
-        raise RuntimeError("Set a strong JWT_SECRET before running in production")
+    for problem in s.config_problems():
+        log.error("Setup problem: %s", problem)
     if s.is_production and not s.whatsapp_app_secret:
         log.warning("WHATSAPP_APP_SECRET is empty: webhook signatures cannot be verified (requests will be rejected)")
     bootstrap()
@@ -80,7 +80,27 @@ for r in (auth, users, conversations, contacts, appointments, dashboard, setting
 
 @app.get("/api/health")
 def health():
-    return {"ok": True}
+    """Liveness plus setup diagnostics (no secrets are ever included)."""
+    from sqlalchemy import text
+
+    from app.db import DB_CONFIG_ERROR, engine
+
+    problems = get_settings().config_problems()
+    database = "ok"
+    if DB_CONFIG_ERROR:
+        database = DB_CONFIG_ERROR
+    else:
+        try:
+            with engine.connect() as conn:
+                conn.execute(text("SELECT 1"))
+                has_users = conn.execute(text("SELECT count(*) FROM users")).scalar()
+            if not has_users:
+                problems.append("No users yet: set INITIAL_ADMIN_EMAIL / INITIAL_ADMIN_PASSWORD (10+ chars, upper+lower case, a number) and redeploy")
+        except Exception as exc:  # noqa: BLE001
+            database = f"error: {type(exc).__name__}: {str(exc).splitlines()[0][:160]}"
+    if database != "ok":
+        problems.append(f"Database: {database}")
+    return {"ok": not problems, "database": database, "problems": problems}
 
 
 # Serve the built CRM (frontend/dist) from the same origin in production.

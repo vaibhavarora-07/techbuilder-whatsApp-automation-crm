@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     serve_frontend_dir: str | None = None  # path to frontend/dist to serve the built CRM from FastAPI
 
     # --- Auth -----------------------------------------------------------------
-    jwt_secret: str = Field(default="change-me-in-production-please-32+chars", min_length=32)
+    jwt_secret: str = "change-me-in-production-please-32+chars"
     access_token_minutes: int = 15
     refresh_token_days: int = 7
     cookie_secure: bool = False  # set True in production (HTTPS)
@@ -78,7 +78,7 @@ class Settings(BaseSettings):
     @classmethod
     def _psycopg_driver(cls, v: str) -> str:
         """Accept the plain URLs Neon / Supabase / Vercel give (postgres:// or postgresql://)."""
-        v = v.strip()
+        v = v.strip().strip('"').strip("'").strip()
         for prefix in ("postgres://", "postgresql://"):
             if v.startswith(prefix):
                 return "postgresql+psycopg://" + v[len(prefix):]
@@ -95,6 +95,23 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
+
+    @property
+    def jwt_secret_ok(self) -> bool:
+        return len(self.jwt_secret) >= 32 and not (self.is_production and self.jwt_secret.startswith("change-me"))
+
+    def config_problems(self) -> list[str]:
+        """Setup mistakes worth showing on /api/health. Never includes secret values."""
+        problems: list[str] = []
+        if not self.jwt_secret_ok:
+            problems.append("JWT_SECRET is missing or shorter than 32 characters")
+        if self.is_production and self.database_url.startswith("sqlite"):
+            problems.append("DATABASE_URL points to SQLite; hosted deploys need PostgreSQL (e.g. Neon)")
+        if self.is_production and "localhost" in self.database_url:
+            problems.append("DATABASE_URL is not set (still the localhost default)")
+        if not self.ai_configured:
+            problems.append("AI agent not configured: set LLM_PROVIDER and LLM_API_KEY")
+        return problems
 
     @property
     def resolved_llm_provider(self) -> str:

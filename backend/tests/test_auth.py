@@ -81,3 +81,17 @@ def test_change_password_invalidates_old_password(admin_client, admin, client):
     admin_client.post("/api/auth/logout")
     assert client.post("/api/auth/login", json={"email": admin.email, "password": ADMIN_PASSWORD}).status_code == 401
     assert client.post("/api/auth/login", json={"email": admin.email, "password": "BrandNewPass456"}).status_code == 200
+
+
+def test_health_reports_setup_problems_without_crashing(client, monkeypatch):
+    from app.config import get_settings
+
+    s = get_settings()
+    monkeypatch.setattr(s, "environment", "production")
+    monkeypatch.setattr(s, "jwt_secret", "change-me-in-production-please-32+chars")
+    body = client.get("/api/health").json()
+    assert body["ok"] is False and body["database"] == "ok"
+    assert any("JWT_SECRET" in p for p in body["problems"])
+    assert any("No users yet" in p for p in body["problems"])
+    r = client.post("/api/auth/login", json={"email": "a@b.in", "password": "x"})
+    assert r.status_code == 503 and "JWT_SECRET" in r.json()["detail"]

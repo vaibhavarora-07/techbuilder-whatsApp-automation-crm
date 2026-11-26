@@ -68,6 +68,8 @@ def _issue_session(db: Session, user: User, response: Response, request: Request
 
 @router.post("/login", response_model=UserOut)
 def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
+    if not get_settings().jwt_secret_ok:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Server setup incomplete: JWT_SECRET is missing or shorter than 32 characters. Set it in the hosting settings and redeploy.")
     ip = request.client.host if request.client else "unknown"
     key = f"{body.email.lower()}|{ip}"
     if login_limiter.is_blocked(key):

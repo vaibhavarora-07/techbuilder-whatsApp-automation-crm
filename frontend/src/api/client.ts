@@ -24,7 +24,8 @@ async function parseError(res: Response): Promise<string> {
   } catch {
     /* not JSON */
   }
-  return res.statusText || "Something went wrong";
+  if (res.status >= 500) return `Server error (${res.status}). Open /api/health on this site to see what needs fixing.`;
+  return res.statusText || `Request failed (${res.status})`;
 }
 
 export async function api<T>(path: string, options: { method?: string; body?: unknown; retry?: boolean } = {}): Promise<T> {
