@@ -38,8 +38,14 @@ class Settings(BaseSettings):
     template_language: str = "en"
 
     # --- AI agent -------------------------------------------------------------
+    # LLM_PROVIDER: "gemini" (free tier), "groq" (free tier), "openai" (any OpenAI-compatible API)
+    # or "anthropic". Left empty, it picks Anthropic when ANTHROPIC_API_KEY is set.
+    llm_provider: str = ""
+    llm_api_key: str = ""  # key for gemini / groq / openai-compatible providers
+    llm_base_url: str = ""  # only needed for provider "openai"
+    llm_reasoning_effort: str = ""  # optional: none | low | medium | high
     anthropic_api_key: str = ""
-    agent_model: str = "claude-sonnet-5-5"
+    agent_model: str = ""  # model ID; empty uses the provider's default
     agent_max_tokens: int = 1024
     agent_debounce_seconds: float = 4.0  # wait for the client to finish typing several messages
     agent_history_messages: int = 40
@@ -89,6 +95,20 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
+
+    @property
+    def resolved_llm_provider(self) -> str:
+        provider = self.llm_provider.strip().lower()
+        if provider:
+            return provider
+        return "anthropic" if self.anthropic_api_key else ""
+
+    @property
+    def ai_configured(self) -> bool:
+        provider = self.resolved_llm_provider
+        if provider == "anthropic":
+            return bool(self.anthropic_api_key)
+        return bool(provider and self.llm_api_key)
 
     @property
     def whatsapp_configured(self) -> bool:

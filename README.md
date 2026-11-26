@@ -15,7 +15,7 @@ Client on WhatsApp ──► Meta Cloud API ──webhook──► FastAPI backe
 
 | Part | What it does |
 | --- | --- |
-| **WhatsApp agent** | Replies in 1–3 short WhatsApp-style messages with typing indicators and human-speed pauses. Waits ~4 s so a client can send several messages, then answers them together. Mirrors English / Hindi / Hinglish. Never quotes prices (per the pricing policy) and hands off to the team when needed. If asked, it says honestly that it's TechBuilder's assistant. |
+| **WhatsApp agent** | Runs on Google Gemini's free tier (or Groq free, or Claude). Replies in 1–3 short WhatsApp-style messages with typing indicators and human-speed pauses. Waits ~4 s so a client can send several messages, then answers them together. Mirrors English / Hindi / Hinglish. Never quotes prices (per the pricing policy) and hands off to the team when needed. If asked, it says honestly that it's TechBuilder's assistant. |
 | **Knowledge base** | `backend/knowledge/techbuilder_knowledge_base.md` (your doc). Editable live in the CRM under **Knowledge base**, and the next reply uses it. No retraining. |
 | **Booking** | Offers 3 slots as tappable WhatsApp buttons, from your working hours minus existing meetings (with a buffer) and Google Calendar busy time. Books, reschedules, cancels. |
 | **CRM** | Dashboard (conversation → meeting funnel), Inbox with **AI replies / I'll reply** switch, Contacts, Pipeline (drag and drop), Meetings, Notes, full per-client history, Team management. |
@@ -25,7 +25,7 @@ Client on WhatsApp ──► Meta Cloud API ──webhook──► FastAPI backe
 
 ## 1. Run it on your computer (Windows)
 
-**Quick way:** double-click **`setup.bat`** once. It installs Python 3.12 and Node.js if they're missing, sets up a local SQLite database and asks you to create your admin login. After that, double-click **`start.bat`** whenever you want to run the CRM; it opens http://localhost:5173. To turn on the AI agent, paste your Anthropic key into `backend\.env` (`ANTHROPIC_API_KEY=`) and restart `start.bat`.
+**Quick way:** double-click **`setup.bat`** once. It installs Python 3.12 and Node.js if they're missing, sets up a local SQLite database and asks you to create your admin login. After that, double-click **`start.bat`** whenever you want to run the CRM; it opens http://localhost:5173. To turn on the AI agent, get a free Gemini key at https://aistudio.google.com/apikey, paste it into `backend\.env` after `LLM_API_KEY=` and restart `start.bat`.
 
 **Manual way (PostgreSQL / Supabase):** you need **Python 3.11+**, **Node.js 20+** and **PostgreSQL 15+** (or a free Supabase project).
 
@@ -38,7 +38,7 @@ cd "D:\Techbuilder CRM\backend"
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-copy .env.example .env          # then open .env and fill in at least DATABASE_URL, JWT_SECRET, ANTHROPIC_API_KEY
+copy .env.example .env          # then fill in at least DATABASE_URL, JWT_SECRET, LLM_API_KEY
 alembic upgrade head            # creates the tables
 python -m app.cli create-admin --email you@techbuilder.in --name "Vaibhav"
 uvicorn app.main:app --reload --port 8000
@@ -100,7 +100,7 @@ The app sets itself up on first start: it creates the database tables, then crea
    - `ENVIRONMENT=production`, `COOKIE_SECURE=true`, `ENABLE_SCHEDULER=false`
    - `DATABASE_URL`, `JWT_SECRET` (long random string), `FRONTEND_ORIGIN=https://<project>.vercel.app`
    - `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD`, `INITIAL_ADMIN_NAME`
-   - `ANTHROPIC_API_KEY`, plus the `WHATSAPP_*` values when ready
+   - `LLM_PROVIDER=gemini` and `LLM_API_KEY` (free key from aistudio.google.com/apikey), plus the `WHATSAPP_*` values when ready
 4. Deploy, open `/api/health`, and sign in. Then change your password under **Your account** and delete `INITIAL_ADMIN_PASSWORD` from Vercel.
 
 Limits on Hobby: cron jobs run at most once a day, so meeting reminders are off (`ENABLE_SCHEDULER=false`). Hobby is intended for non-commercial use.
@@ -118,7 +118,18 @@ docker compose exec app python -m app.cli create-admin --email you@techbuilder.i
 
 Put HTTPS in front with Caddy or Nginx. The built CRM is served from the same domain as the API. Run **one** app instance. The agent's per-chat lock, message debounce and reminder scheduler run in-process. Scaling to several instances would need Redis and a job queue.
 
-## 5. How the agent behaves
+## 5. AI provider
+
+| `LLM_PROVIDER` | Cost | Key from | Notes |
+| --- | --- | --- | --- |
+| `gemini` (default) | Free tier | aistudio.google.com/apikey | Default model `gemini-3.8-flash`. On the free tier Google may use prompts to improve its products. |
+| `groq` | Free tier | console.groq.com/keys | Default model `openai/gpt-oss-120b`; tight per-minute limits. |
+| `anthropic` | Paid | console.anthropic.com | Set `ANTHROPIC_API_KEY`. |
+| `openai` | Varies | any OpenAI-compatible API | Also set `LLM_BASE_URL` and `AGENT_MODEL`. |
+
+Set `AGENT_MODEL` to pick a specific model ID from the provider's console. If the free quota runs out, the client gets the polite fallback message and the chat is flagged for the team.
+
+## 6. How the agent behaves
 
 - **Persona and rules:** `backend/app/services/agent/prompt.py`. Tone, one-question-at-a-time, pricing rules, handoff rules and honesty all live here. Add business-specific tweaks without code in **Settings → Extra instructions**.
 - **Tools:** `backend/app/services/agent/tools.py`.
@@ -130,7 +141,7 @@ Put HTTPS in front with Caddy or Nginx. The built CRM is served from the same do
 - **If the AI fails** (API down or no key), the client gets one polite "the team will get back to you" message, and the chat is flagged for you.
 - **24-hour rule:** free-form replies only work within 24 h of the client's last message. After that the Inbox switches to sending a template.
 
-## 6. Tests
+## 7. Tests
 
 ```powershell
 cd backend
@@ -138,9 +149,9 @@ pip install -r requirements-dev.txt
 pytest -q                       # SQLite by default; set TEST_DATABASE_URL to run on Postgres
 ```
 
-29 tests cover auth (rotation, reuse detection, rate limit, roles), booking rules, the webhook (signature, dedupe, status receipts, takeover, 24 h window) and full agent conversations with a scripted LLM.
+35 tests cover auth (rotation, reuse detection, rate limit, roles), booking rules, the webhook (signature, dedupe, status receipts, takeover, 24 h window) and full agent conversations with a scripted LLM.
 
-## 7. Project layout
+## 8. Project layout
 
 ```
 backend/
@@ -161,7 +172,7 @@ frontend/           React + TypeScript + Tailwind CRM
 Dockerfile, docker-compose.yml
 ```
 
-## 8. Before going live
+## 9. Before going live
 
 - Fill the `[TB to fill]` placeholders in the knowledge base (meeting length, hours, portfolio link, company intro). The agent deliberately won't invent them.
 - Replace the example project types with real case studies.

@@ -12,7 +12,14 @@ from app.db import get_db
 from app.deps import get_current_user, require_admin
 from app.models import AppSetting, User
 from app.schemas import KnowledgeBaseIn, KnowledgeBaseOut, SettingsOut, SettingsUpdate
-from app.services.app_settings import DEFAULTS, WEEKDAYS, default_knowledge_base, get_all_settings, get_setting, set_setting
+from app.services.app_settings import (
+    DEFAULTS,
+    WEEKDAYS,
+    default_knowledge_base,
+    get_all_settings,
+    get_setting,
+    set_setting,
+)
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
 
@@ -57,7 +64,8 @@ def read_settings(_: User = Depends(get_current_user), db: Session = Depends(get
         integrations={
             "whatsapp": s.whatsapp_configured,
             "whatsapp_signature": bool(s.whatsapp_app_secret),
-            "anthropic": bool(s.anthropic_api_key),
+            "anthropic": s.ai_configured,
+            "ai": s.ai_configured,
             "google_calendar": s.google_calendar_configured,
             "email_alerts": bool(s.smtp_host and s.alert_email_list),
             "reminder_templates": bool(s.template_reminder_24h or s.template_reminder_1h),

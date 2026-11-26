@@ -19,7 +19,7 @@ const DAYS: { key: keyof WorkingHours; label: string }[] = [
 const INTEGRATIONS: { key: string; label: string; hint: string }[] = [
   { key: "whatsapp", label: "WhatsApp Cloud API", hint: "WHATSAPP_PHONE_NUMBER_ID + WHATSAPP_ACCESS_TOKEN" },
   { key: "whatsapp_signature", label: "Webhook signature check", hint: "WHATSAPP_APP_SECRET" },
-  { key: "anthropic", label: "AI agent (Claude)", hint: "ANTHROPIC_API_KEY" },
+  { key: "ai", label: "AI agent", hint: "LLM_PROVIDER + LLM_API_KEY (free: Gemini, Groq)" },
   { key: "google_calendar", label: "Google Calendar + Meet links", hint: "GOOGLE_CLIENT_ID / SECRET / REFRESH_TOKEN" },
   { key: "reminder_templates", label: "Meeting reminders", hint: "TEMPLATE_REMINDER_24H / _1H (approved templates)" },
   { key: "email_alerts", label: "Email alerts to the team", hint: "SMTP_* + TEAM_ALERT_EMAILS" },

@@ -61,7 +61,7 @@ export default function Playground() {
     if (text.trim() && !send.isPending) send.mutate({ text: text.trim() });
   };
   const messages = [...(data?.messages ?? []), ...(pending ? [pending] : [])];
-  const aiReady = settings.data?.integrations.anthropic;
+  const aiReady = settings.data?.integrations.ai;
 
   return (
     <div className="flex h-full flex-col">
@@ -88,7 +88,7 @@ export default function Playground() {
       />
       {settings.data && !aiReady && (
         <p className="mx-5 mt-4 rounded border border-amber-100 bg-amber-50 px-3 py-2 text-[13px] text-amber-700 md:mx-8">
-          ANTHROPIC_API_KEY isn't set on the server, so the agent will only send its fallback message. Add the key to backend/.env and restart.
+          No AI key is set on the server, so the agent only sends its fallback message. Set LLM_PROVIDER=gemini and LLM_API_KEY (free from Google AI Studio), then restart.
         </p>
       )}
       <div className="flex min-h-0 flex-1">
