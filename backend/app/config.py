@@ -1,5 +1,6 @@
 """Application configuration, loaded from environment variables / .env file."""
 
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -77,11 +78,18 @@ class Settings(BaseSettings):
     @field_validator("database_url")
     @classmethod
     def _psycopg_driver(cls, v: str) -> str:
-        """Accept the plain URLs Neon / Supabase / Vercel give (postgres:// or postgresql://)."""
-        v = v.strip().strip('"').strip("'").strip()
-        for prefix in ("postgres://", "postgresql://"):
-            if v.startswith(prefix):
-                return "postgresql+psycopg://" + v[len(prefix):]
+        """Accept the database URL however it was pasted.
+
+        Handles Neon's `psql 'postgresql://…'` snippet, surrounding quotes, a pasted
+        `DATABASE_URL=` prefix, and the plain postgres:// / postgresql:// forms.
+        """
+        v = (v or "").strip()
+        match = re.search(r"postgres(?:ql)?(?:\+\w+)?://[^\s'\"]+", v)
+        if match:
+            v = match.group(0)
+        else:
+            v = v.strip("'\" ")
+        v = re.sub(r"^postgres(?:ql)?(?:\+\w+)?://", "postgresql+psycopg://", v)
         return v
 
     @model_validator(mode="before")

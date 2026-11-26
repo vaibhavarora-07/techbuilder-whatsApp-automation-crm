@@ -24,7 +24,9 @@ DB_CONFIG_ERROR: str | None = None
 try:
     engine = _make_engine(get_settings().database_url)
 except Exception as exc:  # noqa: BLE001 - a bad DATABASE_URL must not take the whole app down
-    DB_CONFIG_ERROR = f"DATABASE_URL could not be read: {type(exc).__name__}"
+    _raw = get_settings().database_url
+    _shape = "it looks empty" if not _raw else "it should look like postgresql://user:password@host/dbname?sslmode=require"
+    DB_CONFIG_ERROR = f"DATABASE_URL could not be read ({type(exc).__name__}): {_shape}"
     engine = _make_engine("sqlite://")
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
